@@ -1,0 +1,47 @@
+if(NOT DEFINED PROGRAM)
+    message(FATAL_ERROR "PROGRAM is required")
+endif()
+if(NOT DEFINED OUTPUT)
+    message(FATAL_ERROR "OUTPUT is required")
+endif()
+if(NOT DEFINED MODE)
+    set(MODE "ascii")
+endif()
+if(NOT DEFINED EXPECT_ANSI)
+    set(EXPECT_ANSI OFF)
+endif()
+
+set(color_arguments)
+if(EXPECT_ANSI)
+    list(APPEND color_arguments --color)
+endif()
+
+file(REMOVE "${OUTPUT}")
+execute_process(
+    COMMAND "${PROGRAM}" --headless --scene clipping --mode "${MODE}" ${color_arguments}
+            --frames 90 --width 80 --height 24 --no-hud --output "${OUTPUT}"
+    RESULT_VARIABLE result
+    OUTPUT_VARIABLE stdout_text
+    ERROR_VARIABLE stderr_text)
+
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "Headless program failed with ${result}: ${stderr_text}")
+endif()
+if(NOT EXISTS "${OUTPUT}")
+    message(FATAL_ERROR "Headless output file was not created")
+endif()
+file(SIZE "${OUTPUT}" output_size)
+if(output_size LESS 1000)
+    message(FATAL_ERROR "Headless output is unexpectedly small: ${output_size} bytes")
+endif()
+file(READ "${OUTPUT}" output_hex LIMIT 4096 HEX)
+string(FIND "${output_hex}" "1b" escape_position)
+if(EXPECT_ANSI)
+    if(escape_position EQUAL -1)
+        message(FATAL_ERROR "ANSI output did not contain an escape sequence")
+    endif()
+else()
+    if(NOT escape_position EQUAL -1)
+        message(FATAL_ERROR "Plain output unexpectedly contained an escape sequence")
+    endif()
+endif()

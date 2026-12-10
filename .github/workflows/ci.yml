@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC
+            os: ubuntu-24.04
+            preset: release
+            cc: gcc
+            cxx: g++
+            apt: ninja-build
+          - name: Linux Clang
+            os: ubuntu-24.04
+            preset: release
+            cc: clang
+            cxx: clang++
+            apt: ninja-build clang
+          - name: macOS Apple Clang
+            os: macos-14
+            preset: release
+            cc: clang
+            cxx: clang++
+          - name: Windows MSVC
+            os: windows-2022
+            preset: msvc-release
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ matrix.apt }}
+
+      - name: Install macOS packages
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Configure (Unix)
+        if: runner.os != 'Windows'
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} --parallel
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  sanitizers:
+    name: Linux Clang ASan + UBSan
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+      ASAN_OPTIONS: abort_on_error=1:detect_leaks=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang ninja-build
+      - name: Configure
+        run: cmake --preset asan
+      - name: Build
+        run: cmake --build --preset asan --parallel
+      - name: Test
+        run: ctest --preset asan
+
+  quality:
+    name: Format and static analysis
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang clang-tidy ninja-build
+          python3 -m venv "${RUNNER_TEMP}/format-venv"
+          "${RUNNER_TEMP}/format-venv/bin/pip" install clang-format==19.1.5
+      - name: Check formatting
+        run: |
+          find include src tests benchmarks -type f \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
+            | xargs -0 "${RUNNER_TEMP}/format-venv/bin/clang-format" --dry-run --Werror --style=file
+      - name: Configure
+        run: cmake --preset debug -DDCR_BUILD_BENCHMARKS=ON
+      - name: Build
+        run: cmake --build --preset debug --parallel
+      - name: Run clang-tidy
+        run: |
+          find src tests benchmarks -type f -name '*.cpp' ! -name 'terminal_windows.cpp' -print0 \
+            | sort -z \
+            | xargs -0 clang-tidy -p build/debug --header-filter='include/dcr/.*' --warnings-as-errors='*' --quiet

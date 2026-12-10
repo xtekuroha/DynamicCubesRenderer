@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">DynamicCubesRenderer</title>
+  <desc id="desc">A minimal wireframe cube logo with an accent depth edge.</desc>
+  <g fill="none" stroke="#e7eef5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 56 424 152v192L256 440 88 344V152z"/>
+    <path d="M88 152l168 96 168-96M256 248v192"/>
+  </g>
+  <g fill="none" stroke="#62c8d8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 152l168 96"/>
+    <path d="M256 248l168 96"/>
+    <path d="M208 248l48-28 48 28"/>
+  </g>
+  <g fill="#62c8d8">
+    <circle cx="88" cy="152" r="10"/>
+    <circle cx="424" cy="152" r="10"/>
+    <circle cx="256" cy="248" r="10"/>
+  </g>
+</svg>
