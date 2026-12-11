@@ -20,6 +20,7 @@
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20">
   <img src="https://img.shields.io/badge/CMake-3.25%2B-064F8C?style=flat-square&logo=cmake&logoColor=white" alt="CMake 3.25+">
   <img src="https://img.shields.io/badge/Rendering-CPU-4B5563?style=flat-square" alt="Рендеринг на процессоре">
+  <img src="https://img.shields.io/badge/License-MIT-2F6F9F?style=flat-square" alt="MIT лицензия">
 </p>
 
 ## Обзор
